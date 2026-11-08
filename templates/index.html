@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScriptMorph AI - Guided Handwriting Font & Variations Studio</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="logo">
+        <span class="logo-icon">🖋️</span>
+        <span class="logo-text">Script<span class="highlight">Morph</span> AI</span>
+      </div>
+      <div class="subtitle">Guided Character Sampling, Font Importer & Contextual Handwriting Studio</div>
+      <div class="nav-actions">
+        <span class="badge ai-badge" id="sampling-progress-badge">0 / 62 Letters Sampled</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-wrapper">
+    <div class="studio-grid">
+      
+      <!-- Left Panel: Guided Letter Sampling Station & Font Importer -->
+      <section class="card sampling-station-card">
+        <div class="card-header">
+          <div class="station-header-title">
+            <span class="icon">✍️</span> Letter Sampling Station
+          </div>
+          <div class="quick-sampling-actions">
+            <button class="btn btn-outline btn-sm" id="btn-open-scan-sheet" title="Scan or photograph an alphabet sheet with all letters written out">
+              <span>📸</span> Scan Sheet
+            </button>
+            <button class="btn btn-outline btn-sm" id="btn-open-font-import" title="Import pre-existing TTF/OTF font as handwriting">
+              <span>📥</span> Import Font
+            </button>
+            <button class="btn btn-outline btn-sm" id="btn-quick-fill" title="Auto-populate all 62 letters with sample strokes">
+              <span>⚡</span> Quick-Fill
+            </button>
+            <button class="btn btn-outline btn-sm danger" id="btn-reset-all" title="Clear all sampled letters">
+              <span>🗑️</span> Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- Active Letter Prompt & Drawing Pad -->
+          <div class="active-letter-stage">
+            <div class="stage-nav-bar">
+              <button class="nav-arrow-btn" id="btn-prev-letter" title="Previous Letter">◀</button>
+              <div class="active-letter-badge">
+                <span class="label">Sampling Letter:</span>
+                <span class="char-display" id="active-char-display">A</span>
+                <span class="category-display" id="active-category-display">(Uppercase)</span>
+              </div>
+              <button class="nav-arrow-btn" id="btn-next-letter" title="Next Letter">▶</button>
+            </div>
+
+            <!-- Single Character Drawing Canvas with Typographic Guidelines -->
+            <div class="char-canvas-wrapper">
+              <canvas id="char-canvas" width="400" height="240"></canvas>
+              <!-- Typographic Reference Guidelines -->
+              <div class="typographic-guides">
+                <div class="guide-line cap-line"><span>Cap Height</span></div>
+                <div class="guide-line x-line"><span>x-Height</span></div>
+                <div class="guide-line base-line"><span>Baseline</span></div>
+              </div>
+            </div>
+
+            <!-- Drawing Controls -->
+            <div class="char-toolbar">
+              <div class="tool-group">
+                <label>Pen Size:</label>
+                <input type="range" id="pen-size" min="3" max="18" value="7">
+                <span id="pen-size-val">7px</span>
+              </div>
+              <div class="tool-actions">
+                <button class="tool-btn danger" id="btn-clear-char">Clear</button>
+                <button class="tool-btn active-save" id="btn-save-char">Save & Next ▶</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Letter Grid Selector Tray -->
+          <div class="letter-grid-tray">
+            <div class="tray-tabs">
+              <button class="tray-tab-btn active" data-filter="all">All (62)</button>
+              <button class="tray-tab-btn" data-filter="upper">A - Z (26)</button>
+              <button class="tray-tab-btn" data-filter="lower">a - z (26)</button>
+              <button class="tray-tab-btn" data-filter="digits">0 - 9 (10)</button>
+            </div>
+
+            <div class="letter-chips-container" id="letter-chips-container">
+              <!-- Dynamically populated 62 chips -->
+            </div>
+          </div>
+
+          <!-- Bottom Action: Compile Font -->
+          <div class="compile-action-container">
+            <div class="font-naming-row">
+              <label>Font Name:</label>
+              <input type="text" id="font-name-input" value="MyHandwriting" placeholder="Font Name">
+            </div>
+            <button class="btn btn-primary" id="btn-compile-font">
+              <span class="btn-icon">⚡</span> Compile & Create Font from Sampled Letters
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Created Font Studio & Variations Processing Hub -->
+      <section class="card output-card">
+        <div class="card-header">
+          <div class="view-switch-tabs">
+            <button class="view-btn active" id="view-type-btn">
+              <span>✍️</span> Type With Your Font
+            </button>
+            <button class="view-btn" id="view-specimen-btn">
+              <span>📜</span> Full Font Specimen
+            </button>
+            <button class="view-btn" id="view-variants-btn">
+              <span>🎨</span> Glyph Variants Gallery
+            </button>
+          </div>
+
+          <div class="font-controls-bar">
+            <div class="control-item">
+              <label>Paper:</label>
+              <select id="paper-select">
+                {% for key, info in paper_styles.items() %}
+                <option value="{{ key }}" {% if key == 'lined' %}selected{% endif %}>
+                  {{ key | title }}
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="control-item">
+              <label>Format:</label>
+              <select id="paper-format-select">
+                <option value="a4" selected>A4 Notebook (210×297mm)</option>
+                <option value="letter">US Letter Page</option>
+                <option value="notebook">Ruled Notebook Sheet</option>
+                <option value="continuous">Continuous Single Roll</option>
+              </select>
+            </div>
+
+            <div class="control-item">
+              <label>Size:</label>
+              <input type="range" id="font-size-slider" min="20" max="64" value="38">
+              <span id="font-size-val">38px</span>
+            </div>
+
+            <div class="control-item">
+              <label>Line Gap:</label>
+              <input type="range" id="line-gap-slider" min="1.2" max="2.4" step="0.05" value="1.65">
+              <span id="line-gap-val">1.65x</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- Multi-Page Pagination Bar -->
+          <div class="page-pagination-bar" id="page-pagination-bar" style="display:none;">
+            <div class="pagination-left">
+              <span class="page-badge" id="page-counter-badge">📄 Page 1 of 1</span>
+              <span class="page-lines-badge" id="page-lines-badge">17 lines/page</span>
+            </div>
+            <div class="pagination-controls">
+              <button class="btn btn-outline btn-sm" id="btn-prev-page">◀ Prev Page</button>
+              <select id="page-jump-select">
+                <option value="all">View All Pages (Stacked)</option>
+                <option value="1">Page 1</option>
+              </select>
+              <button class="btn btn-outline btn-sm" id="btn-next-page">Next Page ▶</button>
+            </div>
+          </div>
+
+          <!-- Output Container -->
+          <div class="output-preview-container" id="output-container">
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon">🔤</div>
+              <h3>Sample Your Alphabet Letters</h3>
+              <p>Sample your handwriting on the left, or click <strong>Import Font</strong> to load an existing handwriting/TTF font. Once compiled, apply authentic <strong>Notebook Letter Clustering</strong> and stylistic variations!</p>
+            </div>
+
+            <!-- View 1: Type With Your Font Preview -->
+            <div class="rendered-result-view" id="rendered-view" style="display:none;">
+              <div class="svg-stage" id="svg-stage"></div>
+            </div>
+
+            <!-- View 2: Specimen Sheet -->
+            <div class="rendered-result-view" id="specimen-view" style="display:none;">
+              <div class="svg-stage" id="specimen-stage"></div>
+            </div>
+
+            <!-- View 3: Variants Showcase Gallery -->
+            <div class="rendered-result-view" id="variants-gallery-view" style="display:none;">
+              <div class="variants-showcase-grid" id="variants-showcase-grid"></div>
+            </div>
+          </div>
+
+          <!-- Interactive Typing Sandbox -->
+          <div class="typing-sandbox-section" id="typing-section" style="display:none;">
+            <div class="section-header-compact">
+              <label for="type-sandbox-input"><strong>Type anything to render with your custom font:</strong></label>
+              <span class="active-font-badge" id="active-font-badge">MyHandwriting.svg</span>
+            </div>
+            <textarea id="type-sandbox-input" rows="2" placeholder="Type words or sentences here..."></textarea>
+          </div>
+
+          <!-- Variations Processing Hub (Asks user to process & include variations) -->
+          <div class="variations-processing-hub" id="variations-hub" style="display:none;">
+            <div class="hub-header">
+              <div class="hub-title">
+                <span class="icon">🧬</span> Include Stylistic Variations in Final Output?
+              </div>
+              <div class="hub-presets">
+                <button class="preset-pill active" id="preset-notebook" title="Notebook handwriting spacing & all variations">Student Notebook</button>
+                <button class="preset-pill" id="preset-casual" title="Casual alternates only">Casual Hand</button>
+                <button class="preset-pill" id="preset-uniform" title="No variations">Uniform Clone</button>
+              </div>
+            </div>
+
+            <div class="variations-checklist">
+              <!-- High-Magnitude Letter Spacing (Tracking / Lowering Control) -->
+              <label class="variation-toggle highlight-toggle">
+                <input type="checkbox" id="var-toggle-letter-spacing" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>High-Magnitude Letter Spacing (Lower / Expand Tracking)</strong>
+                  <span>Increases the ability to lower letter spacing across a wide magnitude (-16px to +28px). Lowering pulls letters tightly into cursive proximity; raising adds loose breathing room.</span>
+                  <div class="clustering-slider-box" onclick="event.stopPropagation();">
+                    <label>Letter Spacing:</label>
+                    <input type="range" id="letter-spacing-slider" min="-16" max="28" step="1" value="0">
+                    <span id="letter-spacing-val">0px (Natural Contact)</span>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Inter-Word Spacing (Prevents Words Running Into Each Other) -->
+              <label class="variation-toggle highlight-toggle">
+                <input type="checkbox" id="var-toggle-word-spacing" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Inter-Word Spacing (Clean Word Separation)</strong>
+                  <span>Controls the gap between distinct words so words never collide or run into each other (0.5x to 2.5x).</span>
+                  <div class="clustering-slider-box" onclick="event.stopPropagation();">
+                    <label>Word Gap:</label>
+                    <input type="range" id="word-spacing-slider" min="0.5" max="2.5" step="0.05" value="1.25">
+                    <span id="word-spacing-val">1.25x (Clear Separation)</span>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Stroke Collision Guard -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-collision" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Stroke Collision Guard (Overlap Limiter)</strong>
+                  <span>Prevents strokes from colliding into inner letter bowls when letter spacing is lowered, preserving legible cursive joints.</span>
+                </div>
+              </label>
+
+              <!-- Word Tightening & Letter Grouping (Anti-Isolation) -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-word-grouping" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Word Tightening & Letter Grouping (Cursive Proximity)</strong>
+                  <span>Eliminates isolated letters (such as 'a' looking detached from 'b' or 'c') by grouping characters within words tightly into cohesive handwritten units.</span>
+                  <div class="clustering-slider-box" onclick="event.stopPropagation();">
+                    <label>Tightness:</label>
+                    <input type="range" id="word-grouping-slider" min="0.60" max="0.95" step="0.02" value="0.82">
+                    <span id="word-grouping-val">Tight (82%)</span>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Organic Letter Clustering & Proximity -->
+              <label class="variation-toggle highlight-toggle">
+                <input type="checkbox" id="var-toggle-clustering" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Digraph Clustering & Irregular Proximity</strong>
+                  <span>Clusters common letter pairs ('ab', 'ac', 'ba', 'th', 'll') closer together with dynamic proximity, reproducing the natural tight spacing of real student notebook handwriting.</span>
+                  <div class="clustering-slider-box" onclick="event.stopPropagation();">
+                    <label>Digraph Kerning:</label>
+                    <input type="range" id="clustering-slider" min="0.3" max="1.0" step="0.05" value="0.75">
+                    <span id="clustering-val">Tight</span>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Contextual Alternate Glyphs -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-alternates" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Contextual Alternate Glyphs (Anti-Cloning)</strong>
+                  <span>Alternates between Variants A, B, and C so duplicate letters (e.g. 'ee', 'll', 'oo') look organically varied.</span>
+                </div>
+              </label>
+
+              <!-- Natural Baseline Drift -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-baseline" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Natural Baseline Drift</strong>
+                  <span>Simulates human hand tremor and natural wavy writing baseline along lines.</span>
+                </div>
+              </label>
+
+              <!-- Organic Slant & Angle Jitter -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-angle" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Organic Slant & Angle Jitter</strong>
+                  <span>Adds natural micro-rotations (±2°) to each written character.</span>
+                </div>
+              </label>
+
+              <!-- Dynamic Pen Pressure -->
+              <label class="variation-toggle">
+                <input type="checkbox" id="var-toggle-pressure" checked>
+                <span class="toggle-box"></span>
+                <div class="toggle-desc">
+                  <strong>Dynamic Pen Pressure</strong>
+                  <span>Modulates ink thickness and stroke weight across sentences.</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="hub-action-row">
+              <button class="btn btn-accent" id="btn-apply-variations">
+                <span>⚡</span> Process & Include Selected Variations in Output
+              </button>
+              <div class="variation-status-text" id="variation-status-text">
+                ✓ 5 biological variations active (Notebook Spacing)
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Actions -->
+          <div class="export-bar" id="export-bar" style="display:none;">
+            <button class="btn btn-secondary" id="btn-download-font">
+              <span>💾</span> Download Font File (.svg font)
+            </button>
+            <button class="btn btn-secondary" id="btn-download-svg">
+              <span>📐</span> Download Varied Document (SVG)
+            </button>
+            <button class="btn btn-secondary" id="btn-download-specimen">
+              <span>📜</span> Download Specimen Poster
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Import Pre-existing Font as Handwriting -->
+  <div class="modal-backdrop" id="modal-import-font" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>📥</span> Import Pre-existing Font as Handwriting
+        </div>
+        <button class="btn-close-modal" id="btn-close-modal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-desc">
+          Import any TrueType (.ttf) or OpenType (.otf) font. The AI will extract all 62 alphanumeric characters as handwriting glyphs, allowing you to edit them and apply notebook-style letter clustering and biological variations!
+        </p>
+
+        <!-- Option 1: Choose System Font -->
+        <div class="import-option-group">
+          <label><strong>Option 1: Choose System Handwriting Font</strong></label>
+          <select id="select-system-font" class="modal-select">
+            <option value="inkfree" selected>Ink Free (Authentic Gel Pen Handwriting)</option>
+            <option value="lucida">Lucida Handwriting (Cursive Script)</option>
+            <option value="comic">Comic Sans MS (Casual Print)</option>
+            <option value="segoe_print">Segoe Print (Schoolbook Hand)</option>
+            <option value="segoe_script">Segoe Script (Flowing Cursive)</option>
+            <option value="freestyle">Freestyle Script (Brush Quick Script)</option>
+            <option value="script_bold">Script MT Bold (Classic Calligraphy)</option>
+            <option value="georgia">Georgia (Serif Print)</option>
+            <option value="calibri">Calibri (Neat Sans)</option>
+          </select>
+        </div>
+
+        <div class="modal-divider"><span>OR</span></div>
+
+        <!-- Option 2: Upload Font File -->
+        <div class="import-option-group">
+          <label><strong>Option 2: Upload Custom Font File (.ttf / .otf / .woff)</strong></label>
+          <div class="font-dropzone" id="font-file-dropzone">
+            <span class="drop-icon">🔤</span>
+            <span class="drop-label" id="font-drop-label">Click or Drag & Drop TTF / OTF font file here</span>
+            <input type="file" id="font-file-input" accept=".ttf,.otf,.woff" style="display:none;">
+          </div>
+        </div>
+
+        <div class="font-import-naming">
+          <label>Import As Font Name:</label>
+          <input type="text" id="import-font-name-input" value="ImportedScript" placeholder="Font Name">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-import">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-import">
+          <span>📥</span> Import & Convert to Handwriting Glyphs
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Scan Alphabet Page / Sheet -->
+  <div class="modal-backdrop" id="modal-scan-sheet" style="display:none;">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div class="modal-title">
+          <span>📸</span> Scan Alphabet Page / Handwritten Sheet
+        </div>
+        <button class="btn-close-modal" id="btn-close-scan-modal">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-desc">
+          Upload a scan or photo of a page with all letters written out (or write on our structured template).
+          ScriptMorph AI will detect each character, crop the glyphs, and populate your 62-letter sampling station in one go!
+        </p>
+
+        <div class="template-download-row">
+          <a href="/api/alphabet-template-sheet" download="ScriptMorph_Alphabet_Sampling_Sheet.svg" class="btn btn-secondary btn-sm" id="btn-download-template">
+            <span>📄</span> Download Printable 62-Box Alphabet Template Sheet (SVG)
+          </a>
+        </div>
+
+        <div class="font-dropzone" id="sheet-dropzone">
+          <span class="drop-icon">📷</span>
+          <span class="drop-label" id="sheet-drop-label">Click or Drag & Drop Scan/Photo of Alphabet Page (PNG, JPG, BMP)</span>
+          <input type="file" id="sheet-file-input" accept="image/*" style="display:none;">
+        </div>
+
+        <div class="scan-status-box" id="scan-status-box" style="display:none;">
+          <div class="scan-spinner" id="scan-spinner">⏳</div>
+          <div class="scan-status-text" id="scan-status-text">Scanning page and segmenting characters...</div>
+        </div>
+
+        <div class="scanned-preview-container" id="scanned-preview-container" style="display:none;">
+          <div class="scanned-grid-header">
+            <span class="badge badge-success" id="scanned-detected-count">Detected: 62 / 62 characters</span>
+            <span class="scanned-hint">Review detected characters below:</span>
+          </div>
+          <div class="scanned-chips-grid" id="scanned-chips-grid"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="btn-cancel-scan">Cancel</button>
+        <button class="btn btn-primary" id="btn-apply-scanned-letters" disabled>
+          <span>✨</span> Apply All Detected Letters to Font
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
