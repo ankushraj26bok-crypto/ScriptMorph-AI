@@ -1,9 +1,10 @@
-# ScriptMorph AI ✍️
+# ScriptMorph 
 
 > **AI-Powered Handwriting-to-Font Engine & Student Notebook Document Studio**
 >
 > Sample your own handwritten English, scan whole alphabet pages, import existing fonts, generate multi-variant glyphs, and type realistic handwritten documents with authentic notebook letter clustering, paper formatting, and automatic page breaking.
-
+>
+> Hosted on render: https://scriptmorph-ai-fiuo.onrender.com
 ---
 
 ## ✨ Features
