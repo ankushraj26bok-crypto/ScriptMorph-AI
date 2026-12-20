@@ -1,5 +1,5 @@
 """
-Command-Line Interface (CLI) for Handwriting AI Recognition & Custom Font Generation.
+(CLI) for Handwriting AI Recognition & Custom Font Generation.
 Usage:
     # Sample input and generate custom font file:
     python cli.py <image_path> --font-name "MyScript" --export-font myfont.svg
